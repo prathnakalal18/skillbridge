@@ -1,0 +1,92 @@
+{% extends "dashboard_base.html" %}
+{% block title %}My Profile – SkillBridge{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_subtitle %}Keep your academic background and target career interests up to date{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sb-card p-4 text-center">
+      {% if current_user.profile_photo %}
+        <img src="{{ url_for('static', filename=current_user.profile_photo) }}" alt="{{ current_user.full_name }}" class="sb-avatar sb-avatar-lg mx-auto mb-3">
+      {% else %}
+        <div class="sb-avatar sb-avatar-lg mx-auto mb-3">{{ current_user.initials }}</div>
+      {% endif %}
+      <h5 class="fw-bold mb-1">{{ current_user.full_name }}</h5>
+      <p class="small text-muted mb-2">{{ current_user.email }}</p>
+      <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 mb-3">{{ current_user.education_level }}</span>
+      <div class="row g-2 pt-3 border-top">
+        <div class="col-4">
+          <div class="fw-bold fs-5">{{ resumes_count }}</div>
+          <div class="small text-muted">Resumes</div>
+        </div>
+        <div class="col-4">
+          <div class="fw-bold fs-5">{{ reports_count }}</div>
+          <div class="small text-muted">Reports</div>
+        </div>
+        <div class="col-4">
+          <div class="fw-bold fs-5 text-success">{{ verified_count }}</div>
+          <div class="small text-muted">Verified</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="sb-card p-4">
+      <h6 class="fw-bold mb-3">Edit Profile Information</h6>
+      <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Profile Photo (PNG/JPG/WEBP)</label>
+            <input type="file" name="profile_photo" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Full Name *</label>
+            <input type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Email Address</label>
+            <input type="email" class="form-control bg-light" value="{{ current_user.email }}" disabled>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Education Level</label>
+            <select name="education_level" class="form-select">
+              {% for opt in ['Undergraduate', 'Postgraduate', 'Diploma', 'Recent Graduate', 'Working Professional'] %}
+                <option value="{{ opt }}" {% if current_user.education_level == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Graduation Year</label>
+            <input type="text" name="graduation_year" class="form-control" value="{{ current_user.graduation_year }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">College / Institution</label>
+            <input type="text" name="college_name" class="form-control" value="{{ current_user.college_name }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Course / Branch</label>
+            <input type="text" name="current_course" class="form-control" value="{{ current_user.current_course }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Career Interests</label>
+            <input type="text" name="career_interests" class="form-control" value="{{ current_user.career_interests }}" placeholder="e.g., Backend Engineering, Data Science, Cloud">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Preferred Job Roles</label>
+            <input type="text" name="preferred_job_roles" class="form-control" value="{{ current_user.preferred_job_roles }}" placeholder="e.g., Python Developer, Data Analyst">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Short Bio</label>
+            <textarea name="bio" rows="3" class="form-control">{{ current_user.bio }}</textarea>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-sb-primary mt-4 px-4">
+          <i class="bi bi-save me-1"></i> Save Profile Changes
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

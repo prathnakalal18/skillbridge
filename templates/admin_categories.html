@@ -1,0 +1,37 @@
+{% extends "admin_base.html" %}
+{% block title %}Skill Categories – SkillBridge Admin{% endblock %}
+{% block page_title %}Manage Skill Categories{% endblock %}
+{% block page_subtitle %}Organize technical skills and learning resources into clear categories{% endblock %}
+
+{% block content %}
+<div class="sb-card p-4 mb-4">
+  <h6 class="fw-bold mb-3">Create Skill Category</h6>
+  <form method="POST" class="row g-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create">
+    <div class="col-md-3"><input type="text" name="name" class="form-control" placeholder="Category Name" required></div>
+    <div class="col-md-5"><input type="text" name="description" class="form-control" placeholder="Short description"></div>
+    <div class="col-md-2"><input type="text" name="icon" class="form-control" value="bi-code-slash" placeholder="Bootstrap icon"></div>
+    <div class="col-md-2"><button type="submit" class="btn btn-sb-primary w-100">Create</button></div>
+  </form>
+</div>
+<div class="row g-3">
+  {% for cat in categories %}
+    <div class="col-md-6 col-lg-4">
+      <div class="sb-card p-4 h-100 d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="sb-stat-icon icon-indigo mb-2"><i class="bi {{ cat.icon }}"></i></div>
+          <h6 class="fw-bold mb-1">{{ cat.name }}</h6>
+          <p class="small text-muted mb-0">{{ cat.description }}</p>
+        </div>
+        <form method="POST" data-confirm="Delete category '{{ cat.name }}'?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="category_id" value="{{ cat.id }}">
+          <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

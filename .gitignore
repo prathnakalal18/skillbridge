@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+instance/*.db
+uploads/*
+!uploads/.gitkeep
+reports/*.pdf
+!reports/.gitkeep
+static/images/avatars/*
+!static/images/avatars/.gitkeep
+.vscode/
+.idea/

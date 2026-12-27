@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Create Account – SkillBridge{% endblock %}
+{% block content %}
+<section class="sb-auth-wrap">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8 col-xl-7">
+        <div class="sb-card p-4 p-sm-5">
+          <div class="text-center mb-4">
+            <span class="sb-logo-mark mb-3"><i class="bi bi-person-plus"></i></span>
+            <h3 class="fw-bold mb-1">Create Your SkillBridge Account</h3>
+            <p class="text-muted small mb-0">Start analyzing your resume and closing skill gaps in minutes</p>
+          </div>
+
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Full Name *</label>
+                <input type="text" name="full_name" class="form-control" value="{{ form.get('full_name', '') }}" placeholder="e.g., Priya Nair" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Email Address *</label>
+                <input type="email" name="email" class="form-control" value="{{ form.get('email', '') }}" placeholder="priya@college.edu" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Password *</label>
+                <input type="password" name="password" class="form-control" placeholder="Min. 8 chars with letter & number" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Confirm Password *</label>
+                <input type="password" name="confirm_password" class="form-control" placeholder="Re-enter password" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Education Level *</label>
+                <select name="education_level" class="form-select">
+                  {% set edu = form.get('education_level', 'Undergraduate') %}
+                  {% for opt in ['Undergraduate', 'Postgraduate', 'Diploma', 'Recent Graduate', 'Working Professional'] %}
+                    <option value="{{ opt }}" {% if edu == opt %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Graduation Year *</label>
+                <input type="number" name="graduation_year" class="form-control" min="2000" max="2035" value="{{ form.get('graduation_year', '2027') }}" placeholder="2027">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">College / Institution Name *</label>
+                <input type="text" name="college_name" class="form-control" value="{{ form.get('college_name', '') }}" placeholder="e.g., ABC Institute of Technology" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Current Course / Branch *</label>
+                <input type="text" name="current_course" class="form-control" value="{{ form.get('current_course', '') }}" placeholder="e.g., B.Tech Computer Engineering" required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-sb-primary w-100 py-2 mt-4 mb-3">
+              <i class="bi bi-rocket-takeoff me-1"></i> Create Account &amp; Get Started
+            </button>
+          </form>
+
+          <p class="text-center small text-muted mb-0">
+            Already have an account? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Sign in here</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

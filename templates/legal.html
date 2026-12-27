@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{% if page == 'privacy' %}Privacy Policy{% else %}Terms &amp; Conditions{% endif %} – SkillBridge{% endblock %}
+{% block content %}
+<section class="py-5">
+  <div class="container" style="max-width:820px;">
+    <div class="sb-card p-4 p-lg-5">
+      {% if page == 'privacy' %}
+        <h2 class="fw-bold mb-3">Privacy Policy</h2>
+        <p class="text-secondary">Your resume data is personal and handled with strict user isolation inside SkillBridge.</p>
+        <h6 class="fw-bold mt-4">Data We Store</h6>
+        <p class="small text-secondary">Account details, academic profile fields, uploaded resume files, extracted skills, analysis reports, learning tasks, and notification preferences are stored in the application's database strictly linked to your user account.</p>
+        <h6 class="fw-bold mt-3">Access Control</h6>
+        <p class="small text-secondary">Every resume, report, and learning record is verified against the authenticated user ID so other users cannot view or modify your private resume data.</p>
+        <h6 class="fw-bold mt-3">Account Deletion</h6>
+        <p class="small text-secondary">You may permanently delete your account and associated records anytime from your Settings page.</p>
+      {% else %}
+        <h2 class="fw-bold mb-3">Terms &amp; Conditions</h2>
+        <p class="text-secondary">SkillBridge is an educational AI-assisted career readiness and skill-gap analysis platform.</p>
+        <h6 class="fw-bold mt-4">Career Role Templates</h6>
+        <p class="small text-secondary">Recommended job roles represent curated skill profiles rather than live job vacancies or hiring guarantees.</p>
+        <h6 class="fw-bold mt-3">Compatibility Scores</h6>
+        <p class="small text-secondary">Scores are deterministic estimates computed from extracted resume skills and required skill weights. Always review your extracted resume details for completeness.</p>
+        <h6 class="fw-bold mt-3">Acceptable Use</h6>
+        <p class="small text-secondary">Upload only resumes you own or have permission to analyze, in valid PDF or DOCX formats under 10 MB.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

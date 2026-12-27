@@ -1,0 +1,286 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Dashboard – SkillBridge{% endblock %}
+{% block page_title %}Welcome back, {{ current_user.full_name.split()[0] }}!{% endblock %}
+{% block page_subtitle %}{{ current_user.current_course or 'Your Career Readiness Overview' }}{% endblock %}
+
+{% block content %}
+<!-- 5 Overview KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl">
+    <div class="sb-card sb-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="sb-stat-label">Resumes Analyzed</span>
+        <span class="sb-stat-icon icon-indigo" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-file-earmark-text"></i></span>
+      </div>
+      <div class="sb-stat-value">{{ stats.total_resumes }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="sb-card sb-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="sb-stat-label">Avg Match Score</span>
+        <span class="sb-stat-icon icon-purple" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-speedometer2"></i></span>
+      </div>
+      <div class="sb-stat-value">{{ "%.1f"|format(stats.avg_score) }}%</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="sb-card sb-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="sb-stat-label">Matched Skills</span>
+        <span class="sb-stat-icon icon-green" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-check2-circle"></i></span>
+      </div>
+      <div class="sb-stat-value text-success">{{ stats.matched_skills }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="sb-card sb-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="sb-stat-label">Missing Skills</span>
+        <span class="sb-stat-icon icon-rose" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-exclamation-circle"></i></span>
+      </div>
+      <div class="sb-stat-value text-danger">{{ stats.missing_skills }}</div>
+    </div>
+  </div>
+  <div class="col-12 col-xl">
+    <div class="sb-card sb-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="sb-stat-label">Tasks Completed</span>
+        <span class="sb-stat-icon icon-sky" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-list-check"></i></span>
+      </div>
+      <div class="sb-stat-value">{{ stats.tasks_completed }}<span class="fs-6 text-muted fw-semibold">/{{ stats.tasks_total }}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="sb-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Job Compatibility Score Trend</h6>
+          <div class="small text-muted">Computed across your analyzed target roles</div>
+        </div>
+        <a href="{{ url_for('analysis.job_analysis') }}" class="btn btn-sb-soft btn-sm px-3">Run New Analysis</a>
+      </div>
+      {% if score_trend_values %}
+        <div style="height:250px;">
+          <canvas id="scoreTrendChart"></canvas>
+        </div>
+      {% else %}
+        <div class="sb-empty py-4">
+          <i class="bi bi-graph-up"></i>
+          <p class="mb-2">No trend data yet. Analyze a resume against a job role to track your progress.</p>
+          <a href="{{ url_for('resume.upload') }}" class="btn btn-sb-primary btn-sm">Upload Resume</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="sb-card p-4 h-100">
+      <h6 class="fw-bold mb-0">Skill Improvement Progress</h6>
+      <div class="small text-muted mb-3">Learning gap status distribution</div>
+      {% if (progress_summary.completed + progress_summary.in_progress + progress_summary.pending) > 0 %}
+        <div style="height:250px;">
+          <canvas id="skillProgressChart"></canvas>
+        </div>
+      {% else %}
+        <div class="sb-empty py-4">
+          <i class="bi bi-pie-chart"></i>
+          <p class="mb-0 small">Generate a learning roadmap from any Skill Gap Report to track progress here.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Latest Report & Recommended Roles -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="sb-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Latest Resume Analysis</h6>
+        <a href="{{ url_for('dashboard.history') }}" class="small fw-semibold">View All &rarr;</a>
+      </div>
+      {% if latest_report %}
+        <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-4 p-3 rounded-4 border bg-light mb-3">
+          <div class="sb-score-circle mx-auto mx-sm-0" style="--score-pct: {{ latest_report.compatibility_score }}%;">
+            <div class="sb-score-inner">
+              <span>{{ "%.0f"|format(latest_report.compatibility_score) }}%</span>
+              <span class="text-muted fw-semibold" style="font-size:0.65rem;">MATCH</span>
+            </div>
+          </div>
+          <div class="flex-grow-1">
+            <h6 class="fw-bold mb-1">{{ latest_report.job_title }}</h6>
+            <div class="small text-muted mb-2"><i class="bi bi-file-earmark me-1"></i>{{ latest_report.resume.original_filename }}</div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <span class="badge sb-badge-matched rounded-pill">{{ latest_report.matched_count }} Matched</span>
+              <span class="badge sb-badge-partial rounded-pill">{{ latest_report.partial_count }} Partial</span>
+              <span class="badge sb-badge-missing rounded-pill">{{ latest_report.missing_count }} Missing</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="{{ url_for('analysis.view_report', report_id=latest_report.id) }}" class="btn btn-sb-primary btn-sm">Open Report</a>
+              <a href="{{ url_for('analysis.download_report', report_id=latest_report.id) }}" class="btn btn-sb-outline btn-sm"><i class="bi bi-download me-1"></i>PDF</a>
+            </div>
+          </div>
+        </div>
+        {% if recent_reports|length > 1 %}
+          <div class="table-responsive">
+            <table class="table sb-table mb-0">
+              <thead><tr><th>Role</th><th>Score</th><th class="text-end">Action</th></tr></thead>
+              <tbody>
+                {% for r in recent_reports[1:4] %}
+                  <tr>
+                    <td class="fw-medium">{{ r.job_title }}</td>
+                    <td><span class="badge bg-primary-subtle text-primary">{{ "%.1f"|format(r.compatibility_score) }}%</span></td>
+                    <td class="text-end"><a href="{{ url_for('analysis.view_report', report_id=r.id) }}" class="small fw-semibold">View</a></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="sb-empty">
+          <i class="bi bi-file-earmark-arrow-up"></i>
+          <h6 class="fw-bold text-dark">No Analysis Yet</h6>
+          <p class="small mb-3">Upload your resume to unlock your compatibility score and personalized skill gap report.</p>
+          <a href="{{ url_for('resume.upload') }}" class="btn btn-sb-primary btn-sm">Analyze My Resume</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="sb-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Recommended Career Roles</h6>
+          <div class="small text-muted">Skill-based role matches (not live vacancies)</div>
+        </div>
+        <a href="{{ url_for('jobs.recommendations') }}" class="small fw-semibold">Explore All &rarr;</a>
+      </div>
+      {% if recommended_roles %}
+        <div class="d-grid gap-3">
+          {% for role in recommended_roles %}
+            <div class="p-3 rounded-3 border bg-white d-flex align-items-center justify-content-between gap-3">
+              <div class="flex-grow-1 min-w-0">
+                <div class="fw-bold text-truncate">{{ role.title }}</div>
+                <div class="small text-muted">{{ role.matched_skills|length }} matched &middot; {{ role.missing_skills|length }} missing</div>
+                <div class="sb-progress mt-2">
+                  <div class="sb-progress-bar h-100" style="width: {{ role.compatibility_score }}%;"></div>
+                </div>
+              </div>
+              <div class="text-end flex-shrink-0">
+                <div class="fw-bold text-primary">{{ "%.0f"|format(role.compatibility_score) }}%</div>
+                <a href="{{ url_for('analysis.job_analysis', role_id=role.role_id) }}" class="small fw-semibold">Analyze</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="sb-empty">
+          <i class="bi bi-compass"></i>
+          <p class="small mb-0">Upload a resume to see career roles ranked by your current skills.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Pending Tasks & Notifications -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="sb-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Pending Learning Tasks</h6>
+        <a href="{{ url_for('learning.roadmap') }}" class="small fw-semibold">Open Roadmap &rarr;</a>
+      </div>
+      {% if pending_tasks %}
+        <div class="table-responsive">
+          <table class="table sb-table mb-0">
+            <thead><tr><th>Task</th><th>Priority</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              {% for t in pending_tasks %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ t.title }}</div>
+                    <div class="small text-muted">{{ t.estimated_duration }}{% if t.deadline %} &middot; Due {{ t.deadline.strftime('%d %b') }}{% endif %}</div>
+                  </td>
+                  <td>
+                    <span class="badge rounded-pill {% if t.priority == 'High' %}bg-danger-subtle text-danger{% elif t.priority == 'Medium' %}bg-warning-subtle text-warning-emphasis{% else %}bg-info-subtle text-info-emphasis{% endif %}">{{ t.priority }}</span>
+                  </td>
+                  <td>
+                    <span class="badge rounded-pill {% if t.status == 'In Progress' %}bg-primary-subtle text-primary{% else %}bg-secondary-subtle text-secondary{% endif %}">{{ t.status }}</span>
+                  </td>
+                  <td class="text-end">
+                    <form method="POST" action="{{ url_for('learning.update_task_status', task_id=t.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="status" value="Completed">
+                      <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-2 py-1" title="Mark Completed">
+                        <i class="bi bi-check2"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="sb-empty py-4">
+          <i class="bi bi-check2-all text-success"></i>
+          <p class="small mb-0">No pending learning tasks! Generate a roadmap from any Skill Gap Report.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="sb-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Recent Notifications</h6>
+        <a href="{{ url_for('dashboard.notifications') }}" class="small fw-semibold">View All &rarr;</a>
+      </div>
+      {% if notifications %}
+        <div class="d-grid gap-2">
+          {% for n in notifications %}
+            <div class="p-3 rounded-3 border {% if not n.is_read %}bg-primary-subtle bg-opacity-25 border-primary-subtle{% else %}bg-white{% endif %}">
+              <div class="d-flex justify-content-between align-items-start">
+                <span class="fw-semibold small">{{ n.title }}</span>
+                <span class="text-muted" style="font-size:0.72rem;">{{ n.created_at.strftime('%d %b') }}</span>
+              </div>
+              <p class="small text-secondary mb-0 mt-1">{{ n.message|truncate(95) }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="sb-empty py-4">
+          <i class="bi bi-bell"></i>
+          <p class="small mb-0">You're all caught up!</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if score_trend_values %}
+    SkillBridgeCharts.renderTrendLine(
+      "scoreTrendChart",
+      {{ score_trend_labels|tojson }},
+      {{ score_trend_values|tojson }}
+    );
+  {% endif %}
+  {% if (progress_summary.completed + progress_summary.in_progress + progress_summary.pending) > 0 %}
+    SkillBridgeCharts.renderDoughnut(
+      "skillProgressChart",
+      ["Completed / Verified", "In Progress", "Pending"],
+      [{{ progress_summary.completed }}, {{ progress_summary.in_progress }}, {{ progress_summary.pending }}],
+      ["#16a34a", "#4f46e5", "#cbd5e1"]
+    );
+  {% endif %}
+</script>
+{% endblock %}

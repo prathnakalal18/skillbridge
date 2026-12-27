@@ -1,0 +1,130 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Job Matching &amp; Analysis – SkillBridge{% endblock %}
+{% block page_title %}Job Description &amp; Skill Matching{% endblock %}
+{% block page_subtitle %}Compare your resume skills against a target career role or a pasted job description{% endblock %}
+
+{% block content %}
+{% if not resumes %}
+  <div class="sb-card sb-empty">
+    <i class="bi bi-file-earmark-plus"></i>
+    <h5 class="fw-bold text-dark">Upload a Resume First</h5>
+    <p class="small mb-3">You need at least one uploaded resume before running skill matching.</p>
+    <a href="{{ url_for('resume.upload') }}" class="btn btn-sb-primary">Upload Resume</a>
+  </div>
+{% else %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="sb-card p-4">
+      <form method="POST" data-loading="Running NLP skill extraction and semantic similarity matching...">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- Select Resume -->
+        <div class="mb-4">
+          <label class="form-label">1. Select Your Resume</label>
+          <select name="resume_id" class="form-select" required>
+            {% for r in resumes %}
+              <option value="{{ r.id }}" {% if r.id == selected_resume_id %}selected{% endif %}>
+                {{ r.original_filename }} ({{ r.skills.count() }} skills extracted)
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="mb-4">
+          <label class="form-label d-block">2. Choose Job Input Option</label>
+          <div class="btn-group w-100" role="group">
+            <input type="radio" class="btn-check" name="input_mode" id="modeRole" value="role" {% if selected_role_id or not request.args.get('mode') == 'paste' %}checked{% endif %}>
+            <label class="btn btn-outline-primary py-2 fw-semibold" for="modeRole">
+              <i class="bi bi-briefcase me-1"></i> Select a Job Role
+            </label>
+            <input type="radio" class="btn-check" name="input_mode" id="modePaste" value="paste">
+            <label class="btn btn-outline-primary py-2 fw-semibold" for="modePaste">
+              <i class="bi bi-clipboard-data me-1"></i> Paste Job Description
+            </label>
+          </div>
+        </div>
+
+        <!-- Option A: Select Predefined Role -->
+        <div id="roleModeSection">
+          <div class="mb-3">
+            <label class="form-label">Target Career Role</label>
+            <select name="job_role_id" id="jobRoleSelect" class="form-select" required>
+              <option value="">-- Choose a role template --</option>
+              {% for role in roles %}
+                <option value="{{ role.id }}" {% if role.id == selected_role_id %}selected{% endif %}>
+                  {{ role.title }} — {{ role.category }} ({{ role.required_skills.count() }} skills)
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-4">
+            <label class="form-label">Company Name <span class="text-muted fw-normal">(Optional)</span></label>
+            <input type="text" name="company_name" class="form-control" placeholder="e.g., Target Organization">
+          </div>
+        </div>
+
+        <!-- Option B: Paste Custom JD -->
+        <div id="pasteModeSection" class="d-none">
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">Job Title *</label>
+              <input type="text" name="job_title" id="jobTitleInput" class="form-control" placeholder="e.g., Junior Python Developer">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Company Name <span class="text-muted fw-normal">(Optional)</span></label>
+              <input type="text" name="company_name" class="form-control" placeholder="e.g., Acme Tech">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Job Category</label>
+              <select name="category" class="form-select">
+                {% for cat in ['Backend Engineering', 'Frontend Engineering', 'Full-Stack Web', 'Data & Analytics', 'Artificial Intelligence', 'Software Engineering', 'Cloud & DevOps'] %}
+                  <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Experience Requirements</label>
+              <input type="text" name="experience_requirements" class="form-control" placeholder="e.g., Fresher / 0–1 years">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Job Description</label>
+              <textarea name="job_description" rows="6" class="form-control" placeholder="Paste the full job description here. SkillBridge will extract key technical skills using NLP..."></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Required Skills <span class="text-muted fw-normal">(Comma-separated — weighted as High priority)</span></label>
+              <input type="text" name="required_skills" class="form-control" placeholder="e.g., Python, Flask, SQL, REST API, Git, Docker">
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-sb-primary w-100 py-2">
+          <i class="bi bi-magic me-1"></i> Analyze Job &amp; Calculate Match Score
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="sb-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-calculator text-primary me-1"></i> How Compatibility Score Works</h6>
+      <p class="small text-secondary">Every analysis calculates a real, deterministic weighted percentage:</p>
+      <div class="p-3 rounded-3 bg-light border small mb-3 font-monospace">
+        Score = (Earned Weight / Total Weight) &times; 100
+      </div>
+      <ul class="list-unstyled small text-secondary d-grid gap-2 mb-3">
+        <li><span class="badge bg-danger-subtle text-danger me-1">High</span> importance = weight <strong>3</strong></li>
+        <li><span class="badge bg-warning-subtle text-warning-emphasis me-1">Medium</span> importance = weight <strong>2</strong></li>
+        <li><span class="badge bg-info-subtle text-info-emphasis me-1">Low</span> importance = weight <strong>1</strong></li>
+      </ul>
+      <hr>
+      <ul class="list-unstyled small text-secondary d-grid gap-2 mb-0">
+        <li><span class="badge sb-badge-matched me-1">Exact Match</span> = <strong>100%</strong> credit</li>
+        <li><span class="badge sb-badge-partial me-1">Partial / Related</span> = <strong>50%</strong> credit</li>
+        <li><span class="badge sb-badge-missing me-1">Missing</span> = <strong>0%</strong> credit</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

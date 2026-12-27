@@ -1,0 +1,245 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Skill Gap Report – {{ report.job_title }}{% endblock %}
+{% block page_title %}Skill Gap Analysis Report{% endblock %}
+{% block page_subtitle %}{{ report.job_title }} &middot; Analyzed {{ report.created_at.strftime('%d %b %Y, %H:%M') }}{% endblock %}
+
+{% block content %}
+<!-- Top Action Bar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div class="d-flex align-items-center gap-2">
+    <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill" data-bs-toggle="tooltip" title="Actual matching engine executed for this report">
+      <i class="bi bi-cpu me-1"></i> {{ report.engine_used }}
+    </span>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <form method="POST" action="{{ url_for('analysis.generate_roadmap', report_id=report.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sb-outline btn-sm px-3 py-2">
+        <i class="bi bi-map me-1"></i> Add Gaps to Learning Roadmap
+      </button>
+    </form>
+    <a href="{{ url_for('analysis.download_report', report_id=report.id) }}" class="btn btn-sb-primary btn-sm px-3 py-2">
+      <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Report
+    </a>
+  </div>
+</div>
+
+<!-- Score & KPI Banner -->
+<div class="sb-card p-4 mb-4">
+  <div class="row align-items-center g-4">
+    <div class="col-md-auto text-center">
+      <div class="sb-score-circle mx-auto" style="--score-pct: {{ report.compatibility_score }}%; width:132px; height:132px;">
+        <div class="sb-score-inner" style="width:104px; height:104px;">
+          <span class="fs-3">{{ "%.1f"|format(report.compatibility_score) }}%</span>
+          <span class="text-muted fw-semibold" style="font-size:0.65rem;">MATCH SCORE</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-md">
+      <h4 class="fw-bold mb-1">{{ report.job_title }}</h4>
+      <p class="small text-muted mb-3">
+        Resume: <strong>{{ report.resume.original_filename }}</strong> &middot;
+        {{ report.summary_text }}
+      </p>
+      <div class="row g-2 text-center">
+        <div class="col-6 col-sm-3">
+          <div class="p-2 rounded-3 bg-light border">
+            <div class="fw-bold fs-5">{{ report.total_required }}</div>
+            <div class="small text-muted">Total Required</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-3">
+          <div class="p-2 rounded-3 sb-badge-matched">
+            <div class="fw-bold fs-5">{{ report.matched_count }}</div>
+            <div class="small">Matched</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-3">
+          <div class="p-2 rounded-3 sb-badge-partial">
+            <div class="fw-bold fs-5">{{ report.partial_count }}</div>
+            <div class="small">Partial</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-3">
+          <div class="p-2 rounded-3 sb-badge-missing">
+            <div class="fw-bold fs-5">{{ report.missing_count }}</div>
+            <div class="small">Missing</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-3 pt-3 border-top small text-secondary">
+    <i class="bi bi-info-circle text-primary me-1"></i> <strong>How this score was calculated:</strong> {{ report.score_explanation }}
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="sb-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Skill Match Distribution</h6>
+      <div style="height:260px;">
+        <canvas id="reportDoughnut"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="sb-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Category-wise Skill Coverage</h6>
+      <div style="height:260px;">
+        <canvas id="reportBar"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Skill Pills Summary -->
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="sb-card p-4 h-100">
+      <h6 class="fw-bold text-success mb-3"><i class="bi bi-check-circle-fill me-1"></i> Matched Skills ({{ exact_matches|length }})</h6>
+      <div class="d-flex flex-wrap gap-2">
+        {% for m in exact_matches %}
+          <span class="badge sb-badge-matched rounded-pill px-3 py-2">{{ m.required_skill }}</span>
+        {% else %}
+          <span class="small text-muted">No exact matches detected.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="sb-card p-4 h-100">
+      <h6 class="fw-bold text-warning-emphasis mb-3"><i class="bi bi-circle-half me-1"></i> Partially Matched ({{ partial_matches|length }})</h6>
+      <div class="d-flex flex-wrap gap-2">
+        {% for m in partial_matches %}
+          <span class="badge sb-badge-partial rounded-pill px-3 py-2" data-bs-toggle="tooltip" title="{{ m.reason }}">
+            {{ m.required_skill }} (~{{ "%.0f"|format(m.similarity_score * 100) }}%)
+          </span>
+        {% else %}
+          <span class="small text-muted">No partial matches detected.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="sb-card p-4 h-100">
+      <h6 class="fw-bold text-danger mb-3"><i class="bi bi-x-circle-fill me-1"></i> Missing Skills ({{ missing_skills|length }})</h6>
+      <div class="d-flex flex-wrap gap-2">
+        {% for m in missing_skills %}
+          <span class="badge sb-badge-missing rounded-pill px-3 py-2">{{ m.required_skill }} ({{ m.priority }})</span>
+        {% else %}
+          <span class="small text-success fw-semibold">Zero missing skills!</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Missing Skills Recommendations Table -->
+{% if missing_skills %}
+<div class="sb-card p-4 mb-4">
+  <h6 class="fw-bold mb-3">Missing Skills &amp; Recommended Learning Resources</h6>
+  <div class="table-responsive">
+    <table class="table sb-table mb-0">
+      <thead>
+        <tr>
+          <th>Skill Name</th>
+          <th>Importance</th>
+          <th>Current Status</th>
+          <th>Suggested Priority</th>
+          <th>Recommended Resource</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in missing_skills %}
+          <tr>
+            <td class="fw-semibold">{{ m.required_skill }}<div class="small text-muted fw-normal">{{ m.category }}</div></td>
+            <td>{{ m.importance }}</td>
+            <td><span class="badge sb-badge-missing rounded-pill">Missing</span></td>
+            <td>
+              <span class="badge rounded-pill {% if m.priority == 'High' %}bg-danger-subtle text-danger{% elif m.priority == 'Medium' %}bg-warning-subtle text-warning-emphasis{% else %}bg-info-subtle text-info-emphasis{% endif %}">
+                {{ m.priority }}
+              </span>
+            </td>
+            <td>
+              {% if m.recommended_resource_url %}
+                <a href="{{ safe_external_url(m.recommended_resource_url) }}" target="_blank" rel="noopener" class="fw-semibold small">
+                  {{ m.recommended_resource_title }} <i class="bi bi-box-arrow-up-right ms-1"></i>
+                </a>
+              {% else %}
+                <span class="small text-muted">Explore official documentation</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Full Skill Comparison Table -->
+<div class="sb-card p-4">
+  <h6 class="fw-bold mb-3">Complete Skill Comparison Breakdown</h6>
+  <div class="table-responsive">
+    <table class="table sb-table mb-0">
+      <thead>
+        <tr>
+          <th>Required Skill</th>
+          <th>Importance</th>
+          <th>Status</th>
+          <th>Matched Resume Skill</th>
+          <th>Similarity</th>
+          <th>Explanation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in matches %}
+          <tr>
+            <td class="fw-semibold">{{ m.required_skill }}</td>
+            <td>{{ m.importance }}</td>
+            <td>
+              {% if m.match_status == 'exact' %}
+                <span class="badge sb-badge-matched rounded-pill">Matched</span>
+              {% elif m.match_status == 'partial' %}
+                <span class="badge sb-badge-partial rounded-pill">Partial</span>
+              {% else %}
+                <span class="badge sb-badge-missing rounded-pill">Missing</span>
+              {% endif %}
+            </td>
+            <td>{{ m.matched_resume_skill or '—' }}</td>
+            <td style="min-width:110px;">
+              <div class="d-flex align-items-center gap-2">
+                <div class="sb-progress flex-grow-1"><div class="sb-progress-bar h-100" style="width:{{ (m.similarity_score * 100)|round|int }}%;"></div></div>
+                <span class="small fw-semibold">{{ (m.similarity_score * 100)|round|int }}%</span>
+              </div>
+            </td>
+            <td class="small text-secondary">{{ m.reason }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  SkillBridgeCharts.renderDoughnut(
+    "reportDoughnut",
+    ["Exact Matches", "Partial Matches", "Missing Skills"],
+    [{{ report.matched_count }}, {{ report.partial_count }}, {{ report.missing_count }}],
+    ["#16a34a", "#d97706", "#dc2626"]
+  );
+  const catData = {{ cat_stats|tojson }};
+  const labels = Object.keys(catData);
+  SkillBridgeCharts.renderStackedBar(
+    "reportBar",
+    labels,
+    labels.map((k) => catData[k].matched),
+    labels.map((k) => catData[k].partial),
+    labels.map((k) => catData[k].missing)
+  );
+</script>
+{% endblock %}

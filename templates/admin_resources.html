@@ -1,0 +1,44 @@
+{% extends "admin_base.html" %}
+{% block title %}Learning Resources – SkillBridge Admin{% endblock %}
+{% block page_title %}Manage Learning Resources{% endblock %}
+{% block page_subtitle %}Curate official docs, courses, and practice links mapped to skill gaps{% endblock %}
+
+{% block content %}
+<div class="sb-card p-4 mb-4">
+  <h6 class="fw-bold mb-3">Add Learning Resource</h6>
+  <form method="POST" class="row g-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create">
+    <div class="col-md-2"><input type="text" name="skill_name" class="form-control" placeholder="Skill" required></div>
+    <div class="col-md-3"><input type="text" name="title" class="form-control" placeholder="Resource Title" required></div>
+    <div class="col-md-2"><input type="text" name="provider" class="form-control" placeholder="Provider"></div>
+    <div class="col-md-3"><input type="url" name="url" class="form-control" placeholder="https://..." required></div>
+    <div class="col-md-2"><button type="submit" class="btn btn-sb-primary w-100">Add Resource</button></div>
+  </form>
+</div>
+<div class="sb-card p-4">
+  <div class="table-responsive">
+    <table class="table sb-table mb-0">
+      <thead><tr><th>Skill</th><th>Title</th><th>Provider</th><th>Duration</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+        {% for res in resources %}
+          <tr>
+            <td class="fw-semibold">{{ res.skill_name }}</td>
+            <td><a href="{{ safe_external_url(res.url) }}" target="_blank" rel="noopener">{{ res.title }}</a></td>
+            <td class="small text-muted">{{ res.provider }}</td>
+            <td class="small">{{ res.estimated_hours }}</td>
+            <td class="text-end">
+              <form method="POST" class="d-inline" data-confirm="Delete this learning resource?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="resource_id" value="{{ res.id }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "admin_base.html" %}
+{% block title %}Manage Job Roles – SkillBridge Admin{% endblock %}
+{% block page_title %}Manage Job Roles &amp; Required Skills{% endblock %}
+{% block page_subtitle %}Configure predefined career role templates used in matching and recommendations{% endblock %}
+
+{% block content %}
+<div class="sb-card p-4 mb-4">
+  <h6 class="fw-bold mb-3">Create New Career Role</h6>
+  <form method="POST" class="row g-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create">
+    <div class="col-md-4"><input type="text" name="title" class="form-control" placeholder="Role Title (e.g., Cloud Engineer)" required></div>
+    <div class="col-md-4"><input type="text" name="category" class="form-control" placeholder="Category (e.g., Cloud & DevOps)"></div>
+    <div class="col-md-4"><input type="text" name="experience_level" class="form-control" value="Entry Level / Fresher"></div>
+    <div class="col-md-6"><input type="text" name="skills_raw" class="form-control" placeholder="Initial skills (comma-separated: AWS, Docker, Linux, Git)"></div>
+    <div class="col-md-6"><input type="text" name="description" class="form-control" placeholder="Short role description"></div>
+    <div class="col-12"><button type="submit" class="btn btn-sb-primary btn-sm px-4">Add Job Role</button></div>
+  </form>
+</div>
+
+<div class="row g-4">
+  {% for role in roles %}
+    <div class="col-lg-6">
+      <div class="sb-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <h6 class="fw-bold mb-0">{{ role.title }}</h6>
+            <div class="small text-muted">{{ role.category }} &middot; {{ role.experience_level }}</div>
+          </div>
+          <form method="POST" data-confirm="Delete role '{{ role.title }}'?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="delete_role">
+            <input type="hidden" name="role_id" value="{{ role.id }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+          </form>
+        </div>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          {% for sk in role.required_skills.all() %}
+            <span class="sb-skill-pill">
+              {{ sk.skill_name }} <small class="text-muted">({{ sk.importance[0] }})</small>
+              <form method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="remove_skill">
+                <input type="hidden" name="req_id" value="{{ sk.id }}">
+                <button type="submit" class="btn btn-link p-0 text-primary lh-1">&times;</button>
+              </form>
+            </span>
+          {% endfor %}
+        </div>
+        <form method="POST" class="row g-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="add_skill">
+          <input type="hidden" name="role_id" value="{{ role.id }}">
+          <div class="col-6"><input type="text" name="skill_name" class="form-control form-control-sm" placeholder="Add required skill" required></div>
+          <div class="col-4">
+            <select name="importance" class="form-select form-select-sm">
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="col-2"><button type="submit" class="btn btn-sb-soft btn-sm w-100">+</button></div>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

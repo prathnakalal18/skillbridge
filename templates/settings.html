@@ -1,0 +1,82 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Settings – SkillBridge{% endblock %}
+{% block page_title %}Account &amp; Notification Settings{% endblock %}
+{% block page_subtitle %}Manage your password, email reminder preferences, and account security{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="sb-card p-4 mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-envelope-paper text-primary me-1"></i> Email Notification Preferences</h6>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="notifications">
+        <div class="d-grid gap-3 mb-4">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="email_notifications_enabled" id="emMaster" {% if current_user.email_notifications_enabled %}checked{% endif %}>
+            <label class="form-check-label fw-semibold" for="emMaster">Enable all SkillBridge email notifications</label>
+          </div>
+          <hr class="my-0">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="notify_task_assigned" id="emAssigned" {% if current_user.notify_task_assigned %}checked{% endif %}>
+            <label class="form-check-label small" for="emAssigned">When a new learning task is assigned</label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="notify_deadline_approaching" id="emSoon" {% if current_user.notify_deadline_approaching %}checked{% endif %}>
+            <label class="form-check-label small" for="emSoon">When a task deadline is approaching (48h before)</label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="notify_task_overdue" id="emOverdue" {% if current_user.notify_task_overdue %}checked{% endif %}>
+            <label class="form-check-label small" for="emOverdue">When a learning task becomes overdue</label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="notify_task_completed" id="emDone" {% if current_user.notify_task_completed %}checked{% endif %}>
+            <label class="form-check-label small" for="emDone">When I complete a learning task</label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="notify_quiz_completed" id="emQuiz" {% if current_user.notify_quiz_completed %}checked{% endif %}>
+            <label class="form-check-label small" for="emQuiz">When I complete a skill verification quiz</label>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-sb-primary btn-sm px-4">Save Preferences</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="sb-card p-4 mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-shield-lock text-primary me-1"></i> Change Password</h6>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="password">
+        <div class="mb-3">
+          <label class="form-label">Current Password</label>
+          <input type="password" name="current_password" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">New Password</label>
+          <input type="password" name="new_password" class="form-control" placeholder="Min. 8 chars with letter & number" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Confirm New Password</label>
+          <input type="password" name="confirm_password" class="form-control" required>
+        </div>
+        <button type="submit" class="btn btn-sb-primary btn-sm px-4">Update Password</button>
+      </form>
+    </div>
+
+    <div class="sb-card p-4 border-danger border-opacity-25">
+      <h6 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-triangle me-1"></i> Danger Zone</h6>
+      <p class="small text-muted mb-3">Permanently delete your account along with all uploaded resumes, skill gap reports, and learning history.</p>
+      <form method="POST" data-confirm="Are you absolutely sure? This action cannot be undone.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="delete_account">
+        <div class="input-group input-group-sm">
+          <input type="email" name="confirm_email" class="form-control" placeholder="Type {{ current_user.email }} to confirm" required>
+          <button type="submit" class="btn btn-outline-danger">Delete Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Learning Roadmap – SkillBridge{% endblock %}
+{% block page_title %}Personalized Learning Roadmap{% endblock %}
+{% block page_subtitle %}Actionable skill-building tasks prioritized from your skill gap analyses{% endblock %}
+
+{% block content %}
+<!-- Summary Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="sb-card p-3 text-center">
+      <div class="fs-4 fw-bold">{{ summary.total }}</div>
+      <div class="small text-muted">Total Tasks</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="sb-card p-3 text-center">
+      <div class="fs-4 fw-bold text-secondary">{{ summary.not_started }}</div>
+      <div class="small text-muted">Not Started</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="sb-card p-3 text-center">
+      <div class="fs-4 fw-bold text-primary">{{ summary.in_progress }}</div>
+      <div class="small text-muted">In Progress</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="sb-card p-3 text-center">
+      <div class="fs-4 fw-bold text-success">{{ summary.completed }}</div>
+      <div class="small text-muted">Completed</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filters & Reminder Trigger -->
+<div class="sb-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <form method="GET" class="d-flex flex-wrap align-items-center gap-2">
+    <select name="status" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+      <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+      <option value="Not Started" {% if status_filter == 'Not Started' %}selected{% endif %}>Not Started</option>
+      <option value="In Progress" {% if status_filter == 'In Progress' %}selected{% endif %}>In Progress</option>
+      <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+    </select>
+    <select name="priority" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+      <option value="all" {% if priority_filter == 'all' %}selected{% endif %}>All Priorities</option>
+      <option value="High" {% if priority_filter == 'High' %}selected{% endif %}>High Priority</option>
+      <option value="Medium" {% if priority_filter == 'Medium' %}selected{% endif %}>Medium Priority</option>
+      <option value="Low" {% if priority_filter == 'Low' %}selected{% endif %}>Low Priority</option>
+    </select>
+  </form>
+  <form method="POST" action="{{ url_for('learning.run_reminder_check') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-sb-soft btn-sm">
+      <i class="bi bi-envelope-check me-1"></i> Run Deadline Reminder Check
+    </button>
+  </form>
+</div>
+
+{% if tasks %}
+  <div class="row g-3">
+    {% for task in tasks %}
+      {% set is_overdue = task.deadline and task.deadline < now and task.status != 'Completed' %}
+      <div class="col-lg-6">
+        <div class="sb-card p-4 h-100 d-flex flex-column {% if task.status == 'Completed' %}opacity-75{% endif %}">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <div class="d-flex flex-wrap gap-2">
+              <span class="badge rounded-pill {% if task.priority == 'High' %}bg-danger-subtle text-danger{% elif task.priority == 'Medium' %}bg-warning-subtle text-warning-emphasis{% else %}bg-info-subtle text-info-emphasis{% endif %}">
+                {{ task.priority }} Priority
+              </span>
+              <span class="badge rounded-pill {% if task.status == 'Completed' %}sb-badge-matched{% elif task.status == 'In Progress' %}bg-primary-subtle text-primary{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                {{ task.status }}
+              </span>
+              {% if is_overdue %}
+                <span class="badge bg-danger rounded-pill">Overdue</span>
+              {% endif %}
+            </div>
+            <form method="POST" action="{{ url_for('learning.delete_task', task_id=task.id) }}" data-confirm="Remove this learning task?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-link btn-sm text-muted p-0" title="Remove"><i class="bi bi-trash"></i></button>
+            </form>
+          </div>
+
+          <h6 class="fw-bold mb-1">{{ task.title }}</h6>
+          <div class="small text-primary fw-semibold mb-2">Skill: {{ task.skill_name }}</div>
+          <p class="small text-secondary mb-3">{{ task.objective }}</p>
+
+          <div class="p-3 bg-light rounded-3 border small mb-3 mt-auto">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted"><i class="bi bi-book me-1"></i>{{ task.resource_title }}</span>
+            </div>
+            <div class="d-flex flex-wrap gap-3 text-muted">
+              <span><i class="bi bi-clock me-1"></i>{{ task.estimated_duration }}</span>
+              {% if task.deadline %}
+                <span class="{% if is_overdue %}text-danger fw-semibold{% endif %}">
+                  <i class="bi bi-calendar-event me-1"></i>Target: {{ task.deadline.strftime('%d %b %Y') }}
+                </span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            {% if task.status == 'Not Started' %}
+              <form method="POST" action="{{ url_for('learning.update_task_status', task_id=task.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="In Progress">
+                <button type="submit" class="btn btn-sb-primary btn-sm">Start Learning</button>
+              </form>
+            {% endif %}
+            {% if task.status != 'Completed' %}
+              <form method="POST" action="{{ url_for('learning.update_task_status', task_id=task.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="Completed">
+                <button type="submit" class="btn btn-outline-success btn-sm"><i class="bi bi-check2-circle me-1"></i>Mark as Completed</button>
+              </form>
+            {% endif %}
+            <a href="{{ safe_external_url(task.resource_url) }}" target="_blank" rel="noopener" class="btn btn-sb-outline btn-sm">
+              View Resource <i class="bi bi-box-arrow-up-right ms-1"></i>
+            </a>
+            <a href="{{ url_for('learning.skill_quiz', skill_name=task.skill_name) }}" class="btn btn-sb-soft btn-sm ms-auto">
+              <i class="bi bi-patch-question me-1"></i>Verify Skill
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="sb-card sb-empty">
+    <i class="bi bi-map"></i>
+    <h5 class="fw-bold text-dark">Your Roadmap is Empty</h5>
+    <p class="small mb-3">Open any Skill Gap Report and click <strong>"Add Gaps to Learning Roadmap"</strong> to populate personalized tasks.</p>
+    <a href="{{ url_for('analysis.latest_report') }}" class="btn btn-sb-primary">View Skill Gap Report</a>
+  </div>
+{% endif %}
+{% endblock %}

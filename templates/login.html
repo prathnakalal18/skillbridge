@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Login – SkillBridge{% endblock %}
+{% block content %}
+<section class="sb-auth-wrap">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-7 col-lg-5">
+        <div class="sb-card p-4 p-sm-5">
+          <div class="text-center mb-4">
+            <span class="sb-logo-mark mb-3"><i class="bi bi-layers-half"></i></span>
+            <h3 class="fw-bold mb-1">Welcome Back</h3>
+            <p class="text-muted small mb-0">Sign in to access your SkillBridge dashboard</p>
+          </div>
+
+          <form method="POST" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+              <label class="form-label">Email Address</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
+                <input type="email" name="email" class="form-control border-start-0" value="{{ email or '' }}" placeholder="you@college.edu" required>
+              </div>
+            </div>
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <label class="form-label mb-1">Password</label>
+                <a href="{{ url_for('auth.forgot_password') }}" class="small">Forgot password?</a>
+              </div>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+                <input type="password" name="password" class="form-control border-start-0" placeholder="Enter your password" required>
+              </div>
+            </div>
+            <div class="form-check mb-4">
+              <input class="form-check-input" type="checkbox" name="remember" id="rememberMe">
+              <label class="form-check-label small text-secondary" for="rememberMe">Remember me on this device</label>
+            </div>
+            <button type="submit" class="btn btn-sb-primary w-100 py-2 mb-3">
+              <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+            </button>
+          </form>
+
+          <div class="p-3 bg-light rounded-3 border small mb-3">
+            <div class="fw-semibold text-dark mb-1">Quick Demo Student Login</div>
+            <div class="text-muted">Email: <code>student@skillbridge.local</code> &nbsp;|&nbsp; Pass: <code>Student@1234</code></div>
+          </div>
+
+          <p class="text-center small text-muted mb-0">
+            Don't have an account? <a href="{{ url_for('auth.register') }}" class="fw-semibold">Create one free</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

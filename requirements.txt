@@ -1,0 +1,24 @@
+Flask>=3.0.0
+Flask-SQLAlchemy>=3.1.1
+Flask-Login>=0.6.3
+Flask-Mail>=0.10.0
+python-dotenv>=1.0.1
+itsdangerous>=2.2.0
+Werkzeug>=3.0.3
+APScheduler>=3.10.4
+gunicorn>=22.0.0
+waitress>=3.0.0
+
+# Document Extraction & PDF Reports
+PyMuPDF>=1.24.0
+python-docx>=1.1.2
+reportlab>=4.2.0
+
+# NLP & Machine Learning
+scikit-learn>=1.5.0
+numpy>=1.26.0
+nltk>=3.8.1
+
+# Optional heavy semantic ML upgrades (install separately if desired):
+# spacy>=3.7.5            # plus: python -m spacy download en_core_web_sm
+# sentence-transformers>=3.0.0

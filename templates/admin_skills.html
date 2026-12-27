@@ -1,0 +1,48 @@
+{% extends "admin_base.html" %}
+{% block title %}Skill Catalog – SkillBridge Admin{% endblock %}
+{% block page_title %}Manage Skill Catalog{% endblock %}
+{% block page_subtitle %}Maintain technical skills and aliases used by the NLP skill extractor{% endblock %}
+
+{% block content %}
+<div class="sb-card p-4 mb-4">
+  <h6 class="fw-bold mb-3">Add New Skill to Catalog</h6>
+  <form method="POST" class="row g-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create">
+    <div class="col-md-3"><input type="text" name="name" class="form-control" placeholder="Skill Name" required></div>
+    <div class="col-md-3">
+      <select name="category" class="form-select">
+        {% for c in categories %}
+          <option value="{{ c.name }}">{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4"><input type="text" name="aliases" class="form-control" placeholder="Aliases (comma-separated)"></div>
+    <div class="col-md-2"><button type="submit" class="btn btn-sb-primary w-100">Add Skill</button></div>
+  </form>
+</div>
+<div class="sb-card p-4">
+  <div class="table-responsive">
+    <table class="table sb-table mb-0">
+      <thead><tr><th>Skill</th><th>Category</th><th>Aliases</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+        {% for sk in skills %}
+          <tr>
+            <td class="fw-semibold">{{ sk.name }}</td>
+            <td><span class="badge bg-light text-dark border">{{ sk.category }}</span></td>
+            <td class="small text-muted">{{ sk.aliases|join(', ') or '—' }}</td>
+            <td class="text-end">
+              <form method="POST" class="d-inline" data-confirm="Remove '{{ sk.name }}' from catalog?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="skill_id" value="{{ sk.id }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

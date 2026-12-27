@@ -1,0 +1,114 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Resume Analysis – SkillBridge{% endblock %}
+{% block page_title %}Resume Upload &amp; Analysis{% endblock %}
+{% block page_subtitle %}Upload a PDF or DOCX resume to extract structured details and technical skills{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="sb-card p-4">
+      <h5 class="fw-bold mb-1">Upload Your Resume</h5>
+      <p class="small text-muted mb-4">Accepted formats: <strong>PDF</strong> and <strong>DOCX</strong> (max size 10 MB). Ensure your PDF is text-based, not a scanned image.</p>
+
+      <form method="POST" enctype="multipart/form-data" data-loading="Extracting resume text and detecting skills...">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="resume_file" id="resumeFileInput" accept=".pdf,.docx" class="d-none" required>
+
+        <div id="resumeDropzone" class="sb-dropzone mb-3">
+          <div class="sb-feature-icon icon-indigo mx-auto mb-3"><i class="bi bi-cloud-arrow-up fs-3"></i></div>
+          <h6 class="fw-bold mb-1">Drag &amp; drop your resume here</h6>
+          <p class="small text-muted mb-3">or click anywhere in this box to browse your computer</p>
+          <span class="btn btn-sb-soft btn-sm px-3">Choose File</span>
+        </div>
+
+        <div id="selectedFileInfo" class="d-none p-3 rounded-3 border bg-light mb-3 d-flex align-items-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <i class="bi bi-file-earmark-check fs-3 text-primary"></i>
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate" id="selectedFileName"></div>
+              <div class="d-flex align-items-center gap-2 mt-1">
+                <span class="small text-muted" id="selectedFileSize"></span>
+                <span class="badge bg-success-subtle text-success" id="selectedFileStatus">Ready</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" id="clearFileBtn" class="btn btn-outline-danger btn-sm rounded-3">
+            <i class="bi bi-x-lg"></i> Remove
+          </button>
+        </div>
+
+        <button type="submit" id="uploadSubmitBtn" class="btn btn-sb-primary w-100 py-2" disabled>
+          <i class="bi bi-cpu me-1"></i> Analyze Resume
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sb-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-lightbulb text-warning me-1"></i> What SkillBridge Extracts</h6>
+      <ul class="list-unstyled d-grid gap-2 small text-secondary mb-4">
+        <li><i class="bi bi-check-circle-fill text-success me-2"></i>Candidate Name, Email &amp; Contact Links</li>
+        <li><i class="bi bi-check-circle-fill text-success me-2"></i>Education &amp; Academic Background</li>
+        <li><i class="bi bi-check-circle-fill text-success me-2"></i>Programming Languages &amp; Frameworks</li>
+        <li><i class="bi bi-check-circle-fill text-success me-2"></i>Tools, Databases &amp; Cloud Technologies</li>
+        <li><i class="bi bi-check-circle-fill text-success me-2"></i>Projects, Certifications &amp; Experience</li>
+      </ul>
+      <div class="p-3 rounded-3 bg-primary-subtle bg-opacity-50 small text-primary-emphasis">
+        <strong>Next Step:</strong> After extraction, you can review, edit, add, or remove any detected skills before comparing against a target job role.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Uploaded Resumes History -->
+<div class="sb-card p-4 mt-4">
+  <h6 class="fw-bold mb-3">Your Uploaded Resumes ({{ resumes|length }})</h6>
+  {% if resumes %}
+    <div class="table-responsive">
+      <table class="table sb-table mb-0">
+        <thead>
+          <tr>
+            <th>File Name</th>
+            <th>Format</th>
+            <th>Skills Detected</th>
+            <th>Status</th>
+            <th>Uploaded</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in resumes %}
+            <tr>
+              <td class="fw-semibold"><i class="bi bi-file-earmark-text text-primary me-2"></i>{{ r.original_filename }}</td>
+              <td><span class="badge bg-light text-dark border text-uppercase">{{ r.file_type }}</span></td>
+              <td><span class="badge bg-primary-subtle text-primary rounded-pill">{{ r.skills.count() }} skills</span></td>
+              <td>
+                {% if r.is_reviewed %}
+                  <span class="badge sb-badge-matched rounded-pill">Reviewed</span>
+                {% else %}
+                  <span class="badge sb-badge-partial rounded-pill">Pending Review</span>
+                {% endif %}
+              </td>
+              <td class="text-muted small">{{ r.uploaded_at.strftime('%d %b %Y') }}</td>
+              <td class="text-end text-nowrap">
+                <a href="{{ url_for('resume.review', resume_id=r.id) }}" class="btn btn-sm btn-sb-soft">Review</a>
+                <a href="{{ url_for('analysis.job_analysis', resume_id=r.id) }}" class="btn btn-sm btn-sb-primary ms-1">Match Job</a>
+                <form method="POST" action="{{ url_for('resume.delete', resume_id=r.id) }}" class="d-inline ms-1" data-confirm="Delete this resume and its linked reports?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="sb-empty py-4">
+      <i class="bi bi-folder2-open"></i>
+      <p class="small mb-0">No resumes uploaded yet. Use the upload box above to get started.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

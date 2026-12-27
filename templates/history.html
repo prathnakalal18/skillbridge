@@ -1,0 +1,56 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Analysis History – SkillBridge{% endblock %}
+{% block page_title %}Analysis History{% endblock %}
+{% block page_subtitle %}Revisit and download all your previous skill gap analysis reports{% endblock %}
+
+{% block content %}
+<div class="sb-card p-4">
+  {% if records %}
+    <div class="table-responsive">
+      <table class="table sb-table mb-0">
+        <thead>
+          <tr>
+            <th>Analysis Date</th>
+            <th>Resume Name</th>
+            <th>Job Role</th>
+            <th>Compatibility Score</th>
+            <th>Matched / Missing</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in records %}
+            <tr>
+              <td class="small text-muted">{{ h.analyzed_at.strftime('%d %b %Y, %H:%M') }}</td>
+              <td class="fw-medium">{{ h.resume_name }}</td>
+              <td class="fw-semibold">{{ h.job_role_title }}</td>
+              <td>
+                <span class="badge {% if h.compatibility_score >= 70 %}sb-badge-matched{% elif h.compatibility_score >= 45 %}sb-badge-partial{% else %}sb-badge-missing{% endif %} rounded-pill px-3">
+                  {{ "%.1f"|format(h.compatibility_score) }}%
+                </span>
+              </td>
+              <td class="small">
+                <span class="text-success fw-semibold">{{ h.matched_count }}</span> /
+                <span class="text-danger fw-semibold">{{ h.missing_count }}</span>
+              </td>
+              <td class="text-end text-nowrap">
+                <a href="{{ url_for('analysis.view_report', report_id=h.report_id) }}" class="btn btn-sm btn-sb-soft">View Report</a>
+                <a href="{{ url_for('analysis.download_report', report_id=h.report_id) }}" class="btn btn-sm btn-sb-outline ms-1">
+                  <i class="bi bi-download me-1"></i>PDF
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="sb-empty">
+      <i class="bi bi-clock-history"></i>
+      <h5 class="fw-bold text-dark">No Analysis History Yet</h5>
+      <p class="small mb-3">Once you run your first skill gap analysis, it will appear here for easy comparison.</p>
+      <a href="{{ url_for('analysis.job_analysis') }}" class="btn btn-sb-primary">Start Analysis</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

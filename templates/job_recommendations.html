@@ -1,0 +1,109 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Recommended Career Roles – SkillBridge{% endblock %}
+{% block page_title %}AI-Based Career Role Recommendations{% endblock %}
+{% block page_subtitle %}Roles ranked objectively by your extracted resume skills vs. predefined career requirements{% endblock %}
+
+{% block content %}
+<div class="alert alert-info border-0 rounded-4 shadow-sm d-flex align-items-start gap-3 mb-4">
+  <i class="bi bi-info-circle-fill fs-5 mt-1"></i>
+  <div class="small">
+    <strong>Note:</strong> These are <strong>recommended career roles</strong> calculated from predefined skill requirements and your uploaded resume—<strong>not live job vacancies</strong>.
+  </div>
+</div>
+
+{% if not resumes %}
+  <div class="sb-card sb-empty">
+    <i class="bi bi-file-earmark-arrow-up"></i>
+    <h5 class="fw-bold text-dark">Upload a Resume to See Recommendations</h5>
+    <p class="small mb-3">Once your resume skills are extracted, SkillBridge ranks every tech career role automatically.</p>
+    <a href="{{ url_for('resume.upload') }}" class="btn btn-sb-primary">Upload Resume</a>
+  </div>
+{% else %}
+  <!-- Resume Selector -->
+  <div class="sb-card p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <form method="GET" class="d-flex align-items-center gap-2 flex-wrap">
+      <label class="small fw-bold text-muted mb-0">Recommendations for:</label>
+      <select name="resume_id" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+        {% for r in resumes %}
+          <option value="{{ r.id }}" {% if selected_resume and r.id == selected_resume.id %}selected{% endif %}>
+            {{ r.original_filename }} ({{ r.skills.count() }} skills)
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+    <div class="small text-muted">Evaluated against <strong>{{ recommendations|length }}</strong> career role templates</div>
+  </div>
+
+  <div class="row g-4">
+    {% for rec in recommendations %}
+      <div class="col-lg-6">
+        <div class="sb-card sb-card-hover p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+            <div>
+              <span class="badge bg-primary-subtle text-primary rounded-pill mb-2">{{ rec.category }}</span>
+              <h5 class="fw-bold mb-1">{{ rec.title }}</h5>
+              <div class="small text-muted">{{ rec.experience_level }}</div>
+            </div>
+            <div class="text-end">
+              <div class="fs-3 fw-bold {% if rec.compatibility_score >= 70 %}text-success{% elif rec.compatibility_score >= 45 %}text-primary{% else %}text-warning-emphasis{% endif %}">
+                {{ "%.1f"|format(rec.compatibility_score) }}%
+              </div>
+              <div class="small text-muted">Role Fit</div>
+            </div>
+          </div>
+
+          <div class="sb-progress mb-3">
+            <div class="sb-progress-bar h-100" style="width: {{ rec.compatibility_score }}%;"></div>
+          </div>
+
+          <p class="small text-secondary mb-3">{{ rec.description }}</p>
+
+          <div class="mb-2">
+            <div class="small fw-bold text-success mb-1">Matching Skills ({{ rec.matched_skills|length }})</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for sk in rec.matched_skills %}
+                <span class="badge sb-badge-matched rounded-pill">{{ sk }}</span>
+              {% else %}
+                <span class="small text-muted">None yet</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <div class="small fw-bold text-danger mb-1">Missing Skills to Improve ({{ rec.missing_skills|length }})</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for sk in rec.missing_skills %}
+                <span class="badge sb-badge-missing rounded-pill">{{ sk }}</span>
+              {% else %}
+                <span class="small text-success">All core skills matched!</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if rec.learning_path %}
+            <div class="p-3 bg-light rounded-3 border mb-3 mt-auto">
+              <div class="small fw-bold text-dark mb-2"><i class="bi bi-signpost-split text-primary me-1"></i> Recommended Learning Path</div>
+              <ol class="small text-secondary ps-3 mb-0">
+                {% for step in rec.learning_path %}
+                  <li>
+                    <strong>{{ step.skill }}</strong> ({{ step.priority }} priority)
+                    {% if step.resource_url %}
+                      — <a href="{{ safe_external_url(step.resource_url) }}" target="_blank" rel="noopener">Resource</a>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+              </ol>
+            </div>
+          {% endif %}
+
+          <div class="d-flex gap-2 mt-2">
+            <a href="{{ url_for('analysis.job_analysis', resume_id=selected_resume.id, role_id=rec.role_id) }}" class="btn btn-sb-primary btn-sm flex-grow-1">
+              Run Full Gap Report
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

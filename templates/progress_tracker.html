@@ -1,0 +1,152 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Skill Progress Tracker – SkillBridge{% endblock %}
+{% block page_title %}Skill Progress Tracker{% endblock %}
+{% block page_subtitle %}Monitor mastery levels, compare previous vs. current progress, and pass verification quizzes{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="sb-card p-4 text-center">
+      <div class="fs-2 fw-bold text-primary">{{ "%.0f"|format(overall_pct) }}%</div>
+      <div class="small text-muted">Overall Progress</div>
+      <div class="sb-progress mt-2"><div class="sb-progress-bar h-100" style="width:{{ overall_pct }}%;"></div></div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sb-card p-4 text-center">
+      <div class="fs-2 fw-bold text-success">{{ completed }}</div>
+      <div class="small text-muted">Completed Skills ({{ verified }} Verified)</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sb-card p-4 text-center">
+      <div class="fs-2 fw-bold text-primary">{{ in_progress }}</div>
+      <div class="small text-muted">In Progress</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sb-card p-4 text-center">
+      <div class="fs-2 fw-bold text-secondary">{{ pending }}</div>
+      <div class="small text-muted">Pending Skills</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="sb-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Tracked Skill Gaps &amp; Mastery Comparison</h6>
+      {% if records %}
+        <div class="table-responsive">
+          <table class="table sb-table mb-0">
+            <thead>
+              <tr>
+                <th>Skill</th>
+                <th>Status</th>
+                <th>Previous &rarr; Current</th>
+                <th>Quiz Score</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in records %}
+                <tr>
+                  <td class="fw-semibold">
+                    {{ r.skill_name }}
+                    {% if r.quiz_passed %}
+                      <i class="bi bi-patch-check-fill text-success ms-1" title="Verified via Quiz"></i>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span class="badge rounded-pill {% if r.status == 'Verified' %}sb-badge-matched{% elif r.status == 'Completed' %}bg-success-subtle text-success{% elif r.status == 'In Progress' %}bg-primary-subtle text-primary{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                      {{ r.status }}
+                    </span>
+                  </td>
+                  <td style="min-width:170px;">
+                    <div class="small text-muted mb-1">{{ r.previous_level }}% &rarr; <strong class="text-dark">{{ r.current_level }}%</strong></div>
+                    <div class="sb-progress"><div class="sb-progress-bar h-100" style="width:{{ r.current_level }}%;"></div></div>
+                  </td>
+                  <td>
+                    {% if r.quiz_score is not none %}
+                      <span class="fw-semibold {% if r.quiz_passed %}text-success{% else %}text-warning-emphasis{% endif %}">{{ "%.0f"|format(r.quiz_score) }}%</span>
+                    {% else %}
+                      <span class="small text-muted">Not taken</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <a href="{{ url_for('learning.skill_quiz', skill_name=r.skill_name) }}" class="btn btn-sb-soft btn-sm">
+                      {% if r.quiz_passed %}Retake Quiz{% else %}Verify Quiz{% endif %}
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="sb-empty">
+          <i class="bi bi-graph-up-arrow"></i>
+          <p class="small mb-3">No tracked skills yet. Add missing skills from a report to start tracking mastery.</p>
+          <a href="{{ url_for('learning.roadmap') }}" class="btn btn-sb-primary btn-sm">Go to Roadmap</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="sb-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Progress Status Breakdown</h6>
+      {% if (completed + in_progress + pending) > 0 %}
+        <div style="height:240px;">
+          <canvas id="trackerChart"></canvas>
+        </div>
+      {% else %}
+        <div class="sb-empty py-4"><p class="small mb-0">No progress data yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Quiz Learning History -->
+<div class="sb-card p-4">
+  <h6 class="fw-bold mb-3">Recent Verification Quiz History</h6>
+  {% if attempts %}
+    <div class="table-responsive">
+      <table class="table sb-table mb-0">
+        <thead><tr><th>Skill</th><th>Score</th><th>Correct</th><th>Result</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for a in attempts %}
+            <tr>
+              <td class="fw-semibold">{{ a.skill_name }}</td>
+              <td>{{ "%.0f"|format(a.score_percent) }}%</td>
+              <td>{{ a.correct_answers }} / {{ a.total_questions }}</td>
+              <td>
+                {% if a.passed %}
+                  <span class="badge sb-badge-matched rounded-pill">Passed</span>
+                {% else %}
+                  <span class="badge sb-badge-missing rounded-pill">Needs Review</span>
+                {% endif %}
+              </td>
+              <td class="small text-muted">{{ a.attempted_at.strftime('%d %b %Y, %H:%M') }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="small text-muted mb-0">Take any skill verification quiz above to record your learning history.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if (completed + in_progress + pending) > 0 %}
+    SkillBridgeCharts.renderDoughnut(
+      "trackerChart",
+      ["Completed / Verified", "In Progress", "Pending"],
+      [{{ completed }}, {{ in_progress }}, {{ pending }}],
+      ["#16a34a", "#4f46e5", "#cbd5e1"]
+    );
+  {% endif %}
+</script>
+{% endblock %}

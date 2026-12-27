@@ -1,0 +1,122 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Review Extracted Resume – SkillBridge{% endblock %}
+{% block page_title %}Review Extracted Resume{% endblock %}
+{% block page_subtitle %}{{ resume.original_filename }} &middot; Extracted via {{ resume.extraction_engine }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="d-flex align-items-center gap-2">
+    <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill">{{ total_skills }} Skills Detected</span>
+    {% if resume.is_reviewed %}
+      <span class="badge sb-badge-matched px-3 py-2 rounded-pill"><i class="bi bi-check-circle me-1"></i>Reviewed</span>
+    {% else %}
+      <span class="badge sb-badge-partial px-3 py-2 rounded-pill">Please Review Before Analysis</span>
+    {% endif %}
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('resume.upload') }}" class="btn btn-sb-outline btn-sm"><i class="bi bi-arrow-left me-1"></i>Replace Resume</a>
+    <a href="{{ url_for('analysis.job_analysis', resume_id=resume.id) }}" class="btn btn-sb-primary btn-sm">Proceed to Job Matching &rarr;</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Extracted Skills Manager -->
+  <div class="col-lg-5">
+    <div class="sb-card p-4 mb-4">
+      <h6 class="fw-bold mb-1">Extracted Technical Skills</h6>
+      <p class="small text-muted mb-3">Click <code>&times;</code> to remove any incorrect skill, or add missing ones manually.</p>
+
+      {% if grouped_skills %}
+        {% for category, items in grouped_skills.items() %}
+          <div class="mb-3">
+            <div class="small fw-bold text-uppercase text-muted mb-2" style="font-size:0.72rem;letter-spacing:0.05em;">{{ category }}</div>
+            <div class="d-flex flex-wrap gap-2">
+              {% for sk in items %}
+                <span class="sb-skill-pill">
+                  {{ sk.skill_name }}
+                  <form method="POST" class="d-inline m-0 p-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="remove_skill">
+                    <input type="hidden" name="skill_id" value="{{ sk.id }}">
+                    <button type="submit" class="btn btn-link p-0 border-0 text-primary lh-1" aria-label="Remove {{ sk.skill_name }}" style="font-size:0.9rem;">&times;</button>
+                  </form>
+                </span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="alert alert-warning small">No skills detected automatically. Add your skills below.</div>
+      {% endif %}
+
+      <hr class="my-3">
+      <h6 class="fw-bold small mb-2">Add a Missing Skill</h6>
+      <form method="POST" class="row g-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="add_skill">
+        <div class="col-6">
+          <input type="text" name="skill_name" class="form-control form-control-sm" placeholder="e.g., Flask" required>
+        </div>
+        <div class="col-4">
+          <select name="category" class="form-select form-select-sm">
+            {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-2">
+          <button type="submit" class="btn btn-sb-primary btn-sm w-100">+</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Structured Resume Details Form -->
+  <div class="col-lg-7">
+    <div class="sb-card p-4">
+      <h6 class="fw-bold mb-3">Extracted Profile &amp; Resume Sections</h6>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Candidate Name</label>
+            <input type="text" name="candidate_name" class="form-control" value="{{ resume.candidate_name }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Email Address</label>
+            <input type="email" name="candidate_email" class="form-control" value="{{ resume.candidate_email }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Contact Information (Phone / LinkedIn / GitHub)</label>
+            <input type="text" name="contact_info" class="form-control" value="{{ resume.contact_info }}">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Education</label>
+            <textarea name="education_text" rows="3" class="form-control">{{ resume.education_text }}</textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Projects</label>
+            <textarea name="projects_text" rows="3" class="form-control">{{ resume.projects_text }}</textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Certifications</label>
+            <textarea name="certifications_text" rows="2" class="form-control">{{ resume.certifications_text }}</textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Experience / Internships</label>
+            <textarea name="experience_text" rows="3" class="form-control">{{ resume.experience_text }}</textarea>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <button type="submit" name="action" value="save_details" class="btn btn-sb-outline">
+            <i class="bi bi-save me-1"></i> Save Reviewed Details
+          </button>
+          <button type="submit" name="action" value="save_and_analyze" class="btn btn-sb-primary">
+            <i class="bi bi-arrow-right-circle me-1"></i> Confirm &amp; Match Job Role
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
